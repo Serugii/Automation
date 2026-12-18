@@ -1,0 +1,23 @@
+diff --git a/src/order-service.ts b/src/order-service.ts
+index ed12700..7096b35 100644
+--- a/src/order-service.ts
++++ b/src/order-service.ts
+@@ -20,6 +20,7 @@ export interface OrderInput {
+ export interface OrderRecord extends OrderInput {
+   amountUah: number;
+   createdAt: string;
++  status?: 'draft' | 'confirmed';
+ }
+ 
+ export class OrderService {
+@@ -40,7 +41,9 @@ export class OrderService {
+       createdAt: new Date().toISOString(),
+     };
+ 
+-    await this.repo.save(record);
++    // Крок 9 (експеримент): спершу чернетка, потім підтверджений запис
++    await this.repo.save({ ...record, status: 'draft' });
++    await this.repo.save({ ...record, status: 'confirmed' });
+     await this.notifier.send(
+       order.email,
+       `Замовлення ${order.id} на суму ${amountUah} грн прийнято`,

@@ -10,6 +10,8 @@ export default defineConfig({
     environment: 'node',
     // Раннер шукає тести лише в каталозі tests і лише у файлах *.test.ts
     include: ['tests/**/*.test.ts'],
+    // Лаб. 4: запускає MSW-сервер перед усіма тестами (див. tests/setup.ts)
+    setupFiles: ['tests/setup.ts'],
     coverage: {
       // v8 - вбудований рушій покриття Node.js, не потребує інструментування коду
       provider: 'v8',
