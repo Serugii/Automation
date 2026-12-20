@@ -1,0 +1,460 @@
+{
+  "info": {
+    "name": "Orders API",
+    "description": "Лабораторна робота № 5. Частина 1 — показовий приклад; частина 2 — варіант 3 (фільтрація за сумою).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Частина 1. Показовий приклад",
+      "item": [
+        {
+          "name": "Login",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('статус 200', () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set('token', pm.response.json().accessToken);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth/login",
+              "host": ["{{baseUrl}}"],
+              "path": ["auth", "login"]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"bob@example.com\",\n  \"password\": \"Secret123\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Create order",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('статус 201', () => pm.response.to.have.status(201));",
+                  "pm.test('сума з доставкою', () => {",
+                  "  pm.expect(pm.response.json().total).to.eql(560);",
+                  "});",
+                  "pm.collectionVariables.set('orderId', pm.response.json().id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/orders",
+              "host": ["{{baseUrl}}"],
+              "path": ["orders"]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"items\": [\n    {\n      \"sku\": \"SKU-A\",\n      \"price\": 500,\n      \"qty\": 1\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Get order",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('статус 200', () => pm.response.to.have.status(200));",
+                  "pm.test('повертається те саме замовлення', () => {",
+                  "  pm.expect(pm.response.json().id).to.eql(pm.collectionVariables.get('orderId'));",
+                  "});",
+                  "pm.test('внутрішнє поле ownerId не витікає', () => {",
+                  "  pm.expect(pm.response.json()).to.not.have.property('ownerId');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/orders/{{orderId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["orders", "{{orderId}}"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Частина 2. Варіант 3 — фільтрація GET /orders?minTotal=&maxTotal=",
+      "item": [
+        {
+          "name": "Create order (cheap, total 160)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('статус 201', () => pm.response.to.have.status(201));",
+                  "pm.test('сума з доставкою', () => pm.expect(pm.response.json().total).to.eql(160));",
+                  "pm.collectionVariables.set('cheapId', pm.response.json().id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/orders",
+              "host": ["{{baseUrl}}"],
+              "path": ["orders"]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"items\": [\n    {\n      \"sku\": \"SKU-CHEAP\",\n      \"price\": 100,\n      \"qty\": 1\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Create order (expensive, total 1000)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('статус 201', () => pm.response.to.have.status(201));",
+                  "pm.test('безкоштовна доставка від 1000', () => pm.expect(pm.response.json().total).to.eql(1000));",
+                  "pm.collectionVariables.set('expensiveId', pm.response.json().id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/orders",
+              "host": ["{{baseUrl}}"],
+              "path": ["orders"]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"items\": [\n    {\n      \"sku\": \"SKU-BIG\",\n      \"price\": 1000,\n      \"qty\": 1\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "List orders: minTotal=500, maxTotal=1000",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "pm.test('статус 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Content-Type — application/json', () => {",
+                  "  pm.expect(pm.response.headers.get('Content-Type')).to.include('application/json');",
+                  "});",
+                  "pm.test('відповідь — масив', () => pm.expect(body).to.be.an('array'));",
+                  "pm.test('усі суми в діапазоні [500, 1000]', () => {",
+                  "  body.forEach((o) => pm.expect(o.total).to.be.within(500, 1000));",
+                  "});",
+                  "pm.test('поле ownerId не витікає', () => {",
+                  "  body.forEach((o) => pm.expect(o).to.not.have.property('ownerId'));",
+                  "});",
+                  "",
+                  "const ids = body.map((o) => o.id);",
+                  "pm.test('містить замовлення 560 і 1000', () => {",
+                  "  pm.expect(ids).to.include(pm.collectionVariables.get('orderId'));",
+                  "  pm.expect(ids).to.include(pm.collectionVariables.get('expensiveId'));",
+                  "});",
+                  "pm.test('не містить замовлення 160', () => {",
+                  "  pm.expect(ids).to.not.include(pm.collectionVariables.get('cheapId'));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/orders?minTotal=500&maxTotal=1000",
+              "host": ["{{baseUrl}}"],
+              "path": ["orders"],
+              "query": [
+                {
+                  "key": "minTotal",
+                  "value": "500"
+                },
+                {
+                  "key": "maxTotal",
+                  "value": "1000"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "List orders: boundary minTotal=maxTotal=560",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "pm.test('статус 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Content-Type — application/json', () => {",
+                  "  pm.expect(pm.response.headers.get('Content-Type')).to.include('application/json');",
+                  "});",
+                  "pm.test('відповідь — масив', () => pm.expect(body).to.be.an('array'));",
+                  "pm.test('усі суми в діапазоні [560, 560]', () => {",
+                  "  body.forEach((o) => pm.expect(o.total).to.be.within(560, 560));",
+                  "});",
+                  "pm.test('поле ownerId не витікає', () => {",
+                  "  body.forEach((o) => pm.expect(o).to.not.have.property('ownerId'));",
+                  "});",
+                  "",
+                  "pm.test('межі включно: замовлення 560 у вибірці', () => {",
+                  "  pm.expect(body.map((o) => o.id)).to.include(pm.collectionVariables.get('orderId'));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/orders?minTotal=560&maxTotal=560",
+              "host": ["{{baseUrl}}"],
+              "path": ["orders"],
+              "query": [
+                {
+                  "key": "minTotal",
+                  "value": "560"
+                },
+                {
+                  "key": "maxTotal",
+                  "value": "560"
+                }
+              ]
+            },
+            "description": "Межі діапазону включно: замовлення з total = 560 має бути у вибірці."
+          }
+        },
+        {
+          "name": "List orders: minTotal > maxTotal → 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('статус 400', () => pm.response.to.have.status(400));",
+                  "pm.test('код INVALID_RANGE', () => pm.expect(pm.response.json().code).to.eql('INVALID_RANGE'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/orders?minTotal=600&maxTotal=500",
+              "host": ["{{baseUrl}}"],
+              "path": ["orders"],
+              "query": [
+                {
+                  "key": "minTotal",
+                  "value": "600"
+                },
+                {
+                  "key": "maxTotal",
+                  "value": "500"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "List orders: minTotal=abc → 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('статус 400', () => pm.response.to.have.status(400));",
+                  "pm.test('код INVALID_MIN_TOTAL', () => pm.expect(pm.response.json().code).to.eql('INVALID_MIN_TOTAL'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/orders?minTotal=abc",
+              "host": ["{{baseUrl}}"],
+              "path": ["orders"],
+              "query": [
+                {
+                  "key": "minTotal",
+                  "value": "abc"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "List orders: without token → 401",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('статус 401', () => pm.response.to.have.status(401));",
+                  "pm.test('код UNAUTHORIZED', () => pm.expect(pm.response.json().code).to.eql('UNAUTHORIZED'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/orders?minTotal=100",
+              "host": ["{{baseUrl}}"],
+              "path": ["orders"],
+              "query": [
+                {
+                  "key": "minTotal",
+                  "value": "100"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:3000"
+    },
+    {
+      "key": "token",
+      "value": ""
+    },
+    {
+      "key": "orderId",
+      "value": ""
+    },
+    {
+      "key": "cheapId",
+      "value": ""
+    },
+    {
+      "key": "expensiveId",
+      "value": ""
+    }
+  ]
+}
