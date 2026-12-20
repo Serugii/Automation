@@ -15,7 +15,9 @@
     "e2e:debug": "playwright test --debug",
     "e2e:report": "playwright show-report",
     "e2e:codegen": "playwright codegen https://www.saucedemo.com",
-    "e2e:experiment": "tsx scripts/run-experiment.ts"
+    "e2e:experiment": "tsx scripts/run-experiment.ts",
+    "e2e:lab7": "playwright test --config=playwright.lab7.config.ts",
+    "e2e:lab7:report": "playwright show-report playwright-report-lab7"
   },
   "keywords": [],
   "author": "",

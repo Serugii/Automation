@@ -37,6 +37,8 @@ export default tseslint.config(
       'dist/',
       'playwright-report/',
       'test-results/',
+      'playwright-report-lab7/',
+      'test-results-lab7/',
     ],
   },
 );

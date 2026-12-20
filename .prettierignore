@@ -4,3 +4,5 @@ playwright-report/
 test-results/
 results/
 package-lock.json
+playwright-report-lab7/
+test-results-lab7/

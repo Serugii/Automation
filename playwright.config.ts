@@ -9,6 +9,8 @@ export default defineConfig({
   // E2E-тести окремо від модульних тестів Vitest (tests/**/*.test.ts)
   testDir: './e2e',
   testMatch: '**/*.spec.ts',
+  // Тести лабораторної 7 (інший стенд) мають власну конфігурацію
+  testIgnore: '**/lab7/**',
   timeout: 30_000,
   expect: { timeout: 7_000 },
   fullyParallel: true,
