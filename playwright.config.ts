@@ -1,0 +1,31 @@
+import { defineConfig, devices } from '@playwright/test';
+
+// Адреса стенду. Якщо зовнішня мережа недоступна, викладач повідомляє
+// адресу локального стенду, яку задають змінною середовища:
+//   SAUCEDEMO_URL=http://localhost:8080 npm run e2e
+const baseURL = process.env.SAUCEDEMO_URL ?? 'https://www.saucedemo.com';
+
+export default defineConfig({
+  // E2E-тести окремо від модульних тестів Vitest (tests/**/*.test.ts)
+  testDir: './e2e',
+  testMatch: '**/*.spec.ts',
+  timeout: 30_000,
+  expect: { timeout: 7_000 },
+  fullyParallel: true,
+  forbidOnly: !!process.env.CI,
+  retries: 0,
+  reporter: [['html', { open: 'never' }], ['list']],
+  use: {
+    baseURL,
+    // Swag Labs позначає елементи атрибутом data-test, а не data-testid,
+    // який Playwright очікує за замовчуванням
+    testIdAttribute: 'data-test',
+    trace: 'retain-on-failure',
+    screenshot: 'only-on-failure',
+    actionTimeout: 10_000,
+  },
+  projects: [
+    { name: 'chromium', use: { ...devices['Desktop Chrome'] } },
+    { name: 'firefox', use: { ...devices['Desktop Firefox'] } },
+  ],
+});

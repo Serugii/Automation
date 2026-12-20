@@ -12,6 +12,31 @@ export default tseslint.config(
     },
   },
   {
-    ignores: ['node_modules/', 'coverage/', 'dist/'],
+    // У робочих E2E-тестах явні паузи заборонені: лише очікувальні твердження.
+    // Експерименти (*.experiment.ts) цю заборону не стосується.
+    files: ['e2e/**/*.spec.ts'],
+    rules: {
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector: "CallExpression[callee.property.name='waitForTimeout']",
+          message:
+            'Не використовуйте waitForTimeout: застосовуйте await expect(locator)...',
+        },
+      ],
+    },
+  },
+  {
+    files: ['scripts/**/*.ts'],
+    rules: { 'no-console': 'off' },
+  },
+  {
+    ignores: [
+      'node_modules/',
+      'coverage/',
+      'dist/',
+      'playwright-report/',
+      'test-results/',
+    ],
   },
 );
