@@ -1,59 +1,52 @@
-import { test, expect } from '@playwright/test';
-import { USERS } from './data';
-import { catalogItem, login } from './helpers';
+import { test, expect } from './fixtures';
 
-// Вхід у beforeEach, а не в beforeAll: кожен тест отримує нову сторінку
-// й порожній кошик, тож тести не залежать один від одного.
+// Вхід виконано один раз у auth.setup.ts; фікстура inventoryPage відкриває
+// каталог. Кожен тест працює в новому контексті браузера з порожнім кошиком,
+// тож тести не залежать один від одного.
 test.describe('Каталог товарів', () => {
-  test.beforeEach(async ({ page }) => {
-    await login(page, USERS.standard);
+  test('каталог містить шість товарів', async ({ inventoryPage }) => {
+    await expect(inventoryPage.cards).toHaveCount(6);
   });
 
-  test('каталог містить шість товарів', async ({ page }) => {
-    await expect(page.getByTestId('inventory-item')).toHaveCount(6);
-  });
-
-  test('сортування за зростанням ціни впорядковує список', async ({ page }) => {
-    const prices = page.getByTestId('inventory-item-price');
-
-    await page.getByTestId('product-sort-container').selectOption('lohi');
+  test('сортування за зростанням ціни впорядковує список', async ({
+    inventoryPage,
+  }) => {
+    await inventoryPage.sortBy('lohi');
 
     // Очікувальне опитування замість одноразового читання значень:
     // перевірка повторюється, доки список не перемалюється
     await expect
       .poll(async () => {
-        const numbers = (await prices.allTextContents()).map((t) =>
-          Number(t.replace('$', '')),
-        );
-        return numbers.length === 6 &&
-          numbers.every((n, i) => i === 0 || numbers[i - 1] <= n)
+        const prices = await inventoryPage.prices();
+        return prices.length === 6 &&
+          prices.every((n, i) => i === 0 || prices[i - 1] <= n)
           ? 'sorted'
           : 'unsorted';
       })
       .toBe('sorted');
-    await expect(prices.first()).toHaveText('$7.99');
-    await expect(prices.last()).toHaveText('$49.99');
+
+    const prices = await inventoryPage.prices();
+    expect(prices[0]).toBe(7.99);
+    expect(prices[prices.length - 1]).toBe(49.99);
   });
 
-  test('додавання товару оновлює лічильник кошика', async ({ page }) => {
-    const badge = page.getByTestId('shopping-cart-badge');
-    await expect(badge).toHaveCount(0);
+  test('додавання товару оновлює лічильник кошика', async ({
+    inventoryPage,
+  }) => {
+    await expect(inventoryPage.header.cartBadge).toHaveCount(0);
 
-    await catalogItem(page, 'Sauce Labs Backpack')
-      .getByRole('button', { name: 'Add to cart' })
-      .click();
+    await inventoryPage.product('Sauce Labs Backpack').addToCart();
 
-    await expect(badge).toHaveText('1');
+    await expect(inventoryPage.header.cartBadge).toHaveText('1');
   });
 
-  test('видалення товару очищає лічильник', async ({ page }) => {
-    const item = catalogItem(page, 'Sauce Labs Bike Light');
-    const badge = page.getByTestId('shopping-cart-badge');
+  test('видалення товару очищає лічильник', async ({ inventoryPage }) => {
+    const item = inventoryPage.product('Sauce Labs Bike Light');
 
-    await item.getByRole('button', { name: 'Add to cart' }).click();
-    await expect(badge).toHaveText('1');
+    await item.addToCart();
+    await expect(inventoryPage.header.cartBadge).toHaveText('1');
 
-    await item.getByRole('button', { name: 'Remove' }).click();
-    await expect(badge).toHaveCount(0);
+    await item.remove();
+    await expect(inventoryPage.header.cartBadge).toHaveCount(0);
   });
 });

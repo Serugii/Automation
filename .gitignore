@@ -9,3 +9,4 @@ test-results/
 results/
 playwright-report-lab7/
 test-results-lab7/
+.auth/

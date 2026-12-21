@@ -6,3 +6,4 @@ results/
 package-lock.json
 playwright-report-lab7/
 test-results-lab7/
+.auth/

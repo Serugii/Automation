@@ -11,6 +11,7 @@
     "format": "prettier --write .",
     "e2e": "playwright test",
     "e2e:chromium": "playwright test --project=chromium",
+    "e2e:stress": "playwright test --project=chromium --workers=4 --repeat-each=5",
     "e2e:ui": "playwright test --ui",
     "e2e:debug": "playwright test --debug",
     "e2e:report": "playwright show-report",
@@ -24,6 +25,7 @@
   "license": "ISC",
   "devDependencies": {
     "@eslint/js": "^10.0.1",
+    "@faker-js/faker": "^10.6.0",
     "@playwright/test": "^1.66.1",
     "@types/node": "^26.6.5",
     "@vitest/coverage-v8": "^5.0.4",
