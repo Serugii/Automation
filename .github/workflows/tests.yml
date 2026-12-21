@@ -1,0 +1,161 @@
+name: Tests
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+  actions: read # пошук і завантаження історії Allure з попередніх прогонів
+
+jobs:
+  # Рівень 1: швидкі перевірки без браузера
+  quick:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npx tsc --noEmit
+      - run: npm test
+
+  # Рівень 2: димовий набір
+  smoke:
+    needs: quick
+    runs-on: ubuntu-latest
+    container: mcr.microsoft.com/playwright:v1.66.1-noble
+    env:
+      HOME: /root # потрібно для Firefox у контейнері
+    steps:
+      - uses: actions/checkout@v7
+      - run: npm ci
+      - run: npx playwright test --grep @smoke
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: smoke-report
+          path: |
+            playwright-report/
+            test-results/
+          retention-days: 7
+
+  # Рівень 3: повний набір на чотирьох шардах
+  regression:
+    needs: smoke
+    runs-on: ubuntu-latest
+    container: mcr.microsoft.com/playwright:v1.66.1-noble
+    env:
+      HOME: /root
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
+    steps:
+      - uses: actions/checkout@v7
+      - run: npm ci
+      # --reporter замінює список із конфігурації, тому allure вказано явно
+      - run: npx playwright test --shard=${{ matrix.shard }}/4 --reporter=list,blob,allure-playwright
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() }}
+        with:
+          name: blob-${{ matrix.shard }}
+          path: blob-report/
+          retention-days: 7
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() }}
+        with:
+          name: allure-results-${{ matrix.shard }}
+          path: allure-results/
+          retention-days: 7
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: test-results-${{ matrix.shard }}
+          path: test-results/
+          retention-days: 7
+
+  # Об'єднання звітів; виконується й тоді, коли тести впали
+  report:
+    needs: regression
+    if: ${{ !cancelled() && needs.regression.result != 'skipped' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - uses: actions/setup-java@v5 # Allure CLI працює на Java
+        with:
+          distribution: temurin
+          java-version: 21
+      - run: npm ci
+
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: blob-*
+          path: all-blob-reports
+          merge-multiple: true
+      - run: npx playwright merge-reports --reporter=html ./all-blob-reports
+      - uses: actions/upload-artifact@v7
+        with:
+          name: full-report
+          path: playwright-report/
+          retention-days: 14
+
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: allure-results-*
+          path: allure-results
+          merge-multiple: true
+
+      # Варіант 3: відновлення history з попереднього прогону.
+      # Спершу шукаємо в поточній гілці, а якщо там ще немає, то в main.
+      - name: Відновити історію Allure
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BRANCH: ${{ github.head_ref || github.ref_name }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=allure-history&per_page=100" > artifacts.json
+          find_run() {
+            jq -r --arg b "$1" '[.artifacts[] | select(.expired == false and .workflow_run.head_branch == $b)]
+              | sort_by(.created_at) | last | .workflow_run.id // empty' artifacts.json
+          }
+          RUN_ID=$(find_run "$BRANCH")
+          if [ -z "$RUN_ID" ]; then RUN_ID=$(find_run main); fi
+          if [ -z "$RUN_ID" ]; then
+            echo "Попередньої історії немає (перший прогін)"
+          else
+            echo "Історія з прогону $RUN_ID"
+            gh run download "$RUN_ID" -n allure-history -D allure-results/history
+          fi
+
+      # Номер і посилання на прогін для графіків тенденцій
+      - name: Відомості про прогін
+        env:
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          jq -n --argjson order "$GITHUB_RUN_NUMBER" --arg url "$RUN_URL" \
+            '{name: "GitHub Actions", type: "github", buildOrder: $order, buildName: "#\($order)", buildUrl: $url}' \
+            > allure-results/executor.json
+
+      - run: npm run allure:generate
+
+      - name: Зберегти історію для наступного прогону
+        uses: actions/upload-artifact@v7
+        with:
+          name: allure-history
+          path: allure-report/history/
+          retention-days: 90
+          if-no-files-found: error
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: allure-report
+          path: allure-report/
+          retention-days: 14

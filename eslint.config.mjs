@@ -85,6 +85,10 @@ export default tseslint.config(
       'playwright-report-lab7/',
       'test-results-lab7/',
       '.auth/',
+      'allure-results/',
+      'allure-report/',
+      'blob-report/',
+      'all-blob-reports/',
     ],
   },
 );

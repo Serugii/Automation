@@ -1,0 +1,14 @@
+node_modules
+playwright-report
+playwright-report-lab7
+test-results
+test-results-lab7
+allure-results
+allure-report
+blob-report
+all-blob-reports
+coverage
+results
+.auth
+.git
+.env

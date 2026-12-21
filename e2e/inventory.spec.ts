@@ -30,15 +30,17 @@ test.describe('Каталог товарів', () => {
     expect(prices[prices.length - 1]).toBe(49.99);
   });
 
-  test('додавання товару оновлює лічильник кошика', async ({
-    inventoryPage,
-  }) => {
-    await expect(inventoryPage.header.cartBadge).toHaveCount(0);
+  test(
+    'додавання товару оновлює лічильник кошика',
+    { tag: '@smoke' },
+    async ({ inventoryPage }) => {
+      await expect(inventoryPage.header.cartBadge).toHaveCount(0);
 
-    await inventoryPage.product('Sauce Labs Backpack').addToCart();
+      await inventoryPage.product('Sauce Labs Backpack').addToCart();
 
-    await expect(inventoryPage.header.cartBadge).toHaveText('1');
-  });
+      await expect(inventoryPage.header.cartBadge).toHaveText('1');
+    },
+  );
 
   test('видалення товару очищає лічильник', async ({ inventoryPage }) => {
     const item = inventoryPage.product('Sauce Labs Bike Light');

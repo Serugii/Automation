@@ -19,16 +19,16 @@ test.describe('Вхід до системи', () => {
     await expect(loginPage.error).toContainText(/when you are logged in/i);
   });
 
-  test('користувач із коректними даними потрапляє до каталогу', async ({
-    page,
-    loginPage,
-    inventoryView,
-  }) => {
-    await loginPage.loginAs(USERS.standard.username, USERS.standard.password);
+  test(
+    'користувач із коректними даними потрапляє до каталогу',
+    { tag: '@smoke' },
+    async ({ page, loginPage, inventoryView }) => {
+      await loginPage.loginAs(USERS.standard.username, USERS.standard.password);
 
-    await expect(page).toHaveURL(/inventory\.html/);
-    await expect(inventoryView.title).toHaveText('Products');
-  });
+      await expect(page).toHaveURL(/inventory\.html/);
+      await expect(inventoryView.title).toHaveText('Products');
+    },
+  );
 
   test('заблокований користувач отримує повідомлення про помилку', async ({
     page,

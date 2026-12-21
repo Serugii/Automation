@@ -4,22 +4,37 @@ import { makeCustomer, type Customer } from './data/factories';
 // Лабораторна 8, частина 1: оформлення замовлення. Кроки підготовки тут
 // навмисно виписано в кожному тесті (DAMP): з тексту видно весь сценарій.
 test.describe('Оформлення замовлення', () => {
-  test('оформлення замовлення завершується подякою', async ({
-    inventoryPage,
-    cartPage,
-    checkoutPage,
-    overviewPage,
-    completePage,
-  }) => {
-    await inventoryPage.product('Sauce Labs Bike Light').addToCart();
-    await inventoryPage.header.openCart();
-    await cartPage.checkout();
-    await checkoutPage.fillCustomer(makeCustomer());
-    await checkoutPage.continue();
-    await overviewPage.finish();
-
-    await expect(completePage.header).toHaveText('Thank you for your order!');
-  });
+  test(
+    'оформлення замовлення завершується подякою',
+    { tag: '@smoke' },
+    async ({
+      inventoryPage,
+      cartPage,
+      checkoutPage,
+      overviewPage,
+      completePage,
+    }) => {
+      await test.step('Додати товар до кошика', async () => {
+        await inventoryPage.product('Sauce Labs Bike Light').addToCart();
+      });
+      await test.step('Перейти до оформлення', async () => {
+        await inventoryPage.header.openCart();
+        await cartPage.checkout();
+      });
+      await test.step('Заповнити дані покупця', async () => {
+        await checkoutPage.fillCustomer(makeCustomer());
+        await checkoutPage.continue();
+      });
+      await test.step('Підтвердити замовлення', async () => {
+        await overviewPage.finish();
+      });
+      await test.step('Перевірити подяку за замовлення', async () => {
+        await expect(completePage.header).toHaveText(
+          'Thank you for your order!',
+        );
+      });
+    },
+  );
 
   // Фабрика задає лише поле, що перевіряється: з тексту тесту видно, що саме
   // робить дані некоректними.
