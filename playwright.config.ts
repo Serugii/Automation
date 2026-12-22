@@ -14,6 +14,10 @@ export default defineConfig({
   testIgnore: '**/lab7/**',
   timeout: 30_000,
   expect: { timeout: 7_000 },
+  // Без назви ОС у шляху: локальний запуск порівнюється з еталоном із
+  // контейнера й показує відсоток розбіжності (лабораторна № 10, крок 5).
+  snapshotPathTemplate:
+    '{testDir}/__screenshots__/{testFilePath}/{arg}-{projectName}{ext}',
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   // У конвеєрі одна повторна спроба: відрізняє нестабільний тест від зламаного

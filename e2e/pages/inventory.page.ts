@@ -8,12 +8,22 @@ export class InventoryPage {
   readonly header: Header;
   readonly title: Locator;
   readonly cards: Locator;
+  readonly cardNames: Locator;
+  readonly cardPrices: Locator;
+  /** Підпис вибраного способу сортування. */
+  readonly activeSort: Locator;
+  /** Динамічний текст підвалу (рік): маскується у візуальних тестах. */
+  readonly footer: Locator;
   private readonly sort: Locator;
 
   constructor(private readonly page: Page) {
     this.header = new Header(page.getByTestId('primary-header'));
     this.title = page.getByTestId('title');
     this.cards = page.getByTestId('inventory-item');
+    this.footer = page.getByTestId('footer-copy');
+    this.cardNames = this.cards.getByTestId('inventory-item-name');
+    this.cardPrices = this.cards.getByTestId('inventory-item-price');
+    this.activeSort = page.getByTestId('active-option');
     this.sort = page.getByTestId('product-sort-container');
   }
 
